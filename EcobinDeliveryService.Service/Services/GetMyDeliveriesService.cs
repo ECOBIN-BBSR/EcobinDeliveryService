@@ -1,59 +1,59 @@
-using System;
 using EcobinDeliveryService.Repostiory.Abstractions;
+using EcobinDeliveryService.Repostiory.Entities;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.DTOs.Response;
+using Microsoft.Extensions.Logging;
 
 namespace EcobinDeliveryService.Service.Services;
 
 public class GetMyDeliveriesService : IGetMyDeliveriesService
 {
     private readonly IDeliveryRepository _deliveryRepository;
+    private readonly ILogger<GetMyDeliveriesService> _logger;
 
-    public GetMyDeliveriesService(IDeliveryRepository deliveryRepository)
+    public GetMyDeliveriesService(
+        IDeliveryRepository deliveryRepository,
+        ILogger<GetMyDeliveriesService> logger)
     {
         _deliveryRepository = deliveryRepository;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<DeliverySummaryResponseDto>> HandleAsync(
         long userId,
         string role)
     {
+        IEnumerable<Delivery> deliveries;
+
         if (role == "Seller")
         {
-            var deliveries =
+            deliveries =
                 await _deliveryRepository.GetBySellerIdAsync(userId);
-
-            return deliveries.Select(d => new DeliverySummaryResponseDto
-            {
-                Id = d.Id,
-                ProductId = d.ProductId,
-                SellerId = d.SellerId,
-                CollectorId = d.CollectorId,
-                Status = d.Status,
-                PickupAddress = d.PickupAddress,
-                CreatedAt = d.CreatedAt,
-                UpdatedAt = d.UpdatedAt
-            }).ToList();
         }
-
-        if (role == "Collector")
+        else if (role == "Collector")
         {
-            var deliveries =
+            deliveries =
                 await _deliveryRepository.GetByCollectorIdAsync(userId);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "GetMyDeliveries request rejected due to invalid role for user {UserId}.",
+                userId);
 
-            return deliveries.Select(d => new DeliverySummaryResponseDto
-            {
-                Id = d.Id,
-                ProductId = d.ProductId,
-                SellerId = d.SellerId,
-                CollectorId = d.CollectorId,
-                Status = d.Status,
-                PickupAddress = d.PickupAddress,
-                CreatedAt = d.CreatedAt,
-                UpdatedAt = d.UpdatedAt
-            }).ToList();
+            throw new UnauthorizedAccessException("Invalid user role.");
         }
 
-        throw new UnauthorizedAccessException("Invalid user role.");
+        return deliveries.Select(d => new DeliverySummaryResponseDto
+        {
+            Id = d.Id,
+            ProductId = d.ProductId,
+            SellerId = d.SellerId,
+            CollectorId = d.CollectorId,
+            Status = d.Status,
+            PickupAddress = d.PickupAddress,
+            CreatedAt = d.CreatedAt,
+            UpdatedAt = d.UpdatedAt
+        }).ToList();
     }
 }

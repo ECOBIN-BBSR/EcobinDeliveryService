@@ -1,8 +1,9 @@
-using System;
+
 using EcobinDeliveryService.Repostiory.Abstractions;
 using EcobinDeliveryService.Repostiory.Entities;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace EcobinDeliveryService.Service.Services;
 
@@ -10,13 +11,16 @@ public class CancelDeliveryService : ICancelDeliveryService
 {
     private readonly IDeliveryRepository _deliveryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<CancelDeliveryService> _logger;
 
     public CancelDeliveryService(
         IDeliveryRepository deliveryRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ILogger<CancelDeliveryService> logger)
     {
         _deliveryRepository = deliveryRepository;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public async Task<bool> HandleAsync(
@@ -39,7 +43,15 @@ public class CancelDeliveryService : ICancelDeliveryService
             (role == "Collector" && delivery.CollectorId == userId);
 
         if (!isAuthorized)
+        {
+            _logger.LogWarning(
+                "User {UserId} with role {Role} attempted to cancel delivery {DeliveryId} without authorization.",
+                userId,
+                role,
+                deliveryId);
+
             return false;
+        }
 
         // Only Requested and Accepted deliveries can be cancelled.
         if (delivery.Status != DeliveryStatus.Requested &&
@@ -69,6 +81,13 @@ public class CancelDeliveryService : ICancelDeliveryService
 
             await _unitOfWork.SaveChangesAsync();
         });
+
+        _logger.LogInformation(
+            "Delivery {DeliveryId} cancelled by {Role} {UserId}. Previous status: {PreviousStatus}.",
+            deliveryId,
+            role,
+            userId,
+            previousStatus);
 
         return true;
     }

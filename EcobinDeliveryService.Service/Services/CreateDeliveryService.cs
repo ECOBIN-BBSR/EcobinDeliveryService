@@ -1,9 +1,10 @@
-using System;
+
 using EcobinDeliveryService.Repostiory.Abstractions;
 using EcobinDeliveryService.Repostiory.Entities;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.DTOs.Request;
 using EcobinDeliveryService.Shared.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace EcobinDeliveryService.Service.Services;
 
@@ -11,13 +12,16 @@ public class CreateDeliveryService : ICreateDeliveryService
 {
     private readonly IDeliveryRepository _deliveryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<CreateDeliveryService> _logger;
 
     public CreateDeliveryService(
         IDeliveryRepository deliveryRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        ILogger<CreateDeliveryService> logger)
     {
         _deliveryRepository = deliveryRepository;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public async Task<long> HandleAsync(
@@ -100,6 +104,12 @@ public class CreateDeliveryService : ICreateDeliveryService
         await _deliveryRepository.AddAsync(delivery);
 
         await _unitOfWork.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Delivery {DeliveryId} successfully created by seller {SellerId} and assigned to collector {CollectorId}.",
+            delivery.Id,
+            sellerId,
+            request.CollectorId);
 
         return delivery.Id;
     }
