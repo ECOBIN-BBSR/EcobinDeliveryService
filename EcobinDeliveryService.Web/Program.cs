@@ -1,27 +1,51 @@
 
-using System.Security.Claims;
-using System.Text;
 using EcobinDeliveryService.Repostiory.Abstractions;
 using EcobinDeliveryService.Repostiory.Persistence;
 using EcobinDeliveryService.Repostiory.Repositories;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Service.Services;
+using EcobinDeliveryService.Web.Middleware;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Serilog;
+using System.Security.Claims;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//DbContext
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+// Serilog
+builder.Services.AddSerilog((services, configuration) =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DeliveryDatabase"));
+    configuration
+        .ReadFrom.Configuration(builder.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext();
 });
 
+// DbContext
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("Database"));
+});
 
 // Controllers
 builder.Services.AddControllers();
+
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -35,7 +59,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "API documentation for Ecobin Delivery Service"
     });
 
-    // JWT Bearer Authentication in Swagger
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -51,7 +74,7 @@ builder.Services.AddSwaggerGen(options =>
         {
             [new OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
-    });
+});
 
 // JWT Authentication
 builder.Services
@@ -87,7 +110,11 @@ builder.Services
 // Authorization
 builder.Services.AddAuthorization();
 
-//Services
+// Global Exception Handler
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+// Services
 builder.Services.AddScoped<ICreateDeliveryService, CreateDeliveryService>();
 builder.Services.AddScoped<IGetDeliveryByIdService, GetDeliveryByIdService>();
 builder.Services.AddScoped<IGetMyDeliveriesService, GetMyDeliveriesService>();
@@ -97,7 +124,7 @@ builder.Services.AddScoped<ICompleteDeliveryService, CompleteDeliveryService>();
 builder.Services.AddScoped<ICancelDeliveryService, CancelDeliveryService>();
 builder.Services.AddScoped<IFailDeliveryService, FailDeliveryService>();
 
-//Repositories
+// Repositories
 builder.Services.AddScoped<IDeliveryRepository, DeliveryRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -111,6 +138,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 
     await dbContext.Database.MigrateAsync();
 }
+
+// Global Exception Handling
+app.UseExceptionHandler();
+
+// Serilog HTTP Request Logging
+app.UseSerilogRequestLogging();
 
 // Swagger UI
 if (app.Environment.IsDevelopment())
@@ -127,7 +160,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
+
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 app.MapControllers();

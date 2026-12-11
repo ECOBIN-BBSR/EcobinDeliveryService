@@ -1,16 +1,19 @@
 using EcobinDeliveryService.Repostiory.Abstractions;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.DTOs.Response;
+using Microsoft.Extensions.Logging;
 
 namespace EcobinDeliveryService.Service.Services;
 
 public class GetDeliveryByIdService : IGetDeliveryByIdService
 {
     private readonly IDeliveryRepository _deliveryRepository;
+    private readonly ILogger<GetDeliveryByIdService> _logger;
 
-    public GetDeliveryByIdService(IDeliveryRepository deliveryRepository)
+    public GetDeliveryByIdService(IDeliveryRepository deliveryRepository, ILogger<GetDeliveryByIdService> logger)
     {
         _deliveryRepository = deliveryRepository;
+        _logger = logger;
     }
 
     public async Task<DeliveryDetailsResponseDto?> HandleAsync(
@@ -29,7 +32,16 @@ public class GetDeliveryByIdService : IGetDeliveryByIdService
             (role == "Collector" && delivery.CollectorId == userId);
 
         if (!isAuthorized)
+        {
+            _logger.LogWarning(
+                "User {UserId} with role {Role} attempted to access delivery {DeliveryId} without authorization.",
+                userId,
+                role,
+                deliveryId);
+
             return null;
+        }
+
 
         return new DeliveryDetailsResponseDto
         {
