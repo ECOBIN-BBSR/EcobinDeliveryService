@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace EcobinDeliveryService.Shared.Enums;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DeliveryStatus
 {
     Requested = 1,
