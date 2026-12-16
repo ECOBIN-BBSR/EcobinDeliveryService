@@ -2,10 +2,10 @@ using System;
 
 namespace EcobinDeliveryService.Service.Abstractions;
 
-public interface IFailDeliveryService
+public interface IFailDeliveryByDeliveryBoyService
 {
     Task<bool> HandleAsync(
         long deliveryId,
-        long collectorId,
+        long deliveryBoyId,
         string reason);
 }

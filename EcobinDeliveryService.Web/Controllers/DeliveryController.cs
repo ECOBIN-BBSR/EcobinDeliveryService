@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.DTOs.Request;
@@ -16,60 +17,55 @@ namespace EcobinDeliveryService.Web.Controllers
         private readonly IGetDeliveryByIdService _getDeliveryByIdService;
         private readonly IGetMyDeliveriesService _getMyDeliveriesService;
         private readonly IAcceptDeliveryService _acceptDeliveryService;
-        private readonly IStartPickupService _startPickupService;
-        private readonly ICompleteDeliveryService _completeDeliveryService;
         private readonly ICancelDeliveryService _cancelDeliveryService;
-        private readonly IFailDeliveryService _failDeliveryService;
+        private readonly IConfirmDeliveryReceiptService _confirmDeliveryReceiptService;
+
         public DeliveryController(
             ICreateDeliveryService createDeliveryService,
             IGetDeliveryByIdService getDeliveryByIdService,
             IGetMyDeliveriesService getMyDeliveriesService,
             IAcceptDeliveryService acceptDeliveryService,
-            IStartPickupService startPickupService,
-            ICompleteDeliveryService completeDeliveryService,
             ICancelDeliveryService cancelDeliveryService,
-            IFailDeliveryService failDeliveryService
-            )
+            IConfirmDeliveryReceiptService confirmDeliveryReceiptService)
         {
             _createDeliveryService = createDeliveryService;
             _getDeliveryByIdService = getDeliveryByIdService;
             _getMyDeliveriesService = getMyDeliveriesService;
             _acceptDeliveryService = acceptDeliveryService;
-            _startPickupService = startPickupService;
-            _completeDeliveryService = completeDeliveryService;
             _cancelDeliveryService = cancelDeliveryService;
-            _failDeliveryService = failDeliveryService;
+            _confirmDeliveryReceiptService = confirmDeliveryReceiptService;
         }
 
         [HttpPost]
         [Authorize(Roles = "Seller")]
-        public async Task<IActionResult> CreateDelivery([FromBody] CreateDeliveryRequestDto request)
+        public async Task<IActionResult> CreateDelivery(
+            [FromBody] CreateDeliveryRequestDto request)
         {
             var sellerIdClaim = User.FindFirst("sub")?.Value;
 
-            if(!long.TryParse(sellerIdClaim, out var sellerId))
-            {
+            if (!long.TryParse(sellerIdClaim, out var sellerId))
                 return Unauthorized("Invalid Seller Identity");
-            }
 
             try
             {
-                var deliveryId = await _createDeliveryService.HandleAsync(request, sellerId);
-                return StatusCode(StatusCodes.Status201Created,
-                new
+                var deliveryId = await _createDeliveryService.HandleAsync(
+                    request,
+                    sellerId);
+
+                return StatusCode(StatusCodes.Status201Created, new
                 {
-                    message = "Delivery request Created succesfully",
+                    message = "Delivery request created successfully.",
                     deliveryId
                 });
             }
             catch (ArgumentException ex)
             {
-                return BadRequest(new {message = ex.Message});
+                return BadRequest(new { message = ex.Message });
             }
         }
 
         [HttpGet("{id:long}")]
-        [Authorize(Roles = "Seller,Collector")]
+        [Authorize(Roles = "Seller,Collector,DeliveryBoy")]
         public async Task<IActionResult> GetDeliveryById(long id)
         {
             var userIdClaim = User.FindFirst("sub")?.Value;
@@ -84,20 +80,21 @@ namespace EcobinDeliveryService.Web.Controllers
             var result = await _getDeliveryByIdService.HandleAsync(
                 id,
                 userId,
-                role
-            );
+                role);
 
             if (result == null)
+            {
                 return NotFound(new
                 {
                     message = "Delivery not found."
                 });
+            }
 
             return Ok(result);
         }
 
         [HttpGet("my")]
-        [Authorize(Roles = "Seller,Collector")]
+        [Authorize(Roles = "Seller,Collector,DeliveryBoy")]
         public async Task<IActionResult> GetMyDeliveries()
         {
             var userIdClaim = User.FindFirst("sub")?.Value;
@@ -113,8 +110,7 @@ namespace EcobinDeliveryService.Web.Controllers
             {
                 var result = await _getMyDeliveriesService.HandleAsync(
                     userId,
-                    role
-                );
+                    role);
 
                 return Ok(result);
             }
@@ -146,10 +142,12 @@ namespace EcobinDeliveryService.Web.Controllers
                     request.ScheduleOptionId);
 
                 if (!result)
+                {
                     return NotFound(new
                     {
                         message = "Delivery or schedule not found."
                     });
+                }
 
                 return Ok(new
                 {
@@ -165,70 +163,39 @@ namespace EcobinDeliveryService.Web.Controllers
             }
         }
 
-        [HttpPost("{id:long}/pickup")]
-        [Authorize(Roles = "Collector")]
-        public async Task<IActionResult> StartPickup(long id)
-        {
-            var collectorIdClaim = User.FindFirst("sub")?.Value;
-
-            if (!long.TryParse(collectorIdClaim, out var collectorId))
-                return Unauthorized("Invalid Collector Identity.");
-
-            try
-            {
-                var result = await _startPickupService.HandleAsync(
-                    id, collectorId);
-
-                if (!result)
-                    return NotFound(new
-                    {
-                        message = "Delivery not found."
-                    });
-
-                return Ok(new
-                {
-                    message = "Pickup started successfully.",
-                    deliveryId = id,
-                    status = DeliveryStatus.Pickup.ToString()
-                });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
-        }
-
         [HttpPost("{id:long}/complete")]
         [Authorize(Roles = "Collector")]
-        public async Task<IActionResult> CompleteDelivery(long id)
+        public async Task<IActionResult> ConfirmReceipt(long id)
         {
+            if (id <= 0)
+                return BadRequest(new { message = "Invalid delivery ID." });
+
             var collectorIdClaim = User.FindFirst("sub")?.Value;
 
             if (!long.TryParse(collectorIdClaim, out var collectorId))
-                return Unauthorized("Invalid Collector Identity.");
-
-            try
-            {
-                var result = await _completeDeliveryService.HandleAsync(
-                    id, collectorId);
-
-                if (!result)
-                    return NotFound(new
-                    {
-                        message = "Delivery not found."
-                    });
-
-                return Ok(new
+                return Unauthorized(new
                 {
-                    message = "Delivery completed successfully.",
-                    deliveryId = id,
-                    status = DeliveryStatus.Delivered.ToString()
+                    message = "Invalid Collector identity."
+                });
+
+            var completed = await _confirmDeliveryReceiptService.HandleAsync(
+                id,
+                collectorId);
+
+            if (!completed)
+            {
+                return Conflict(new
+                {
+                    message = "Receipt cannot be confirmed. The delivery must be assigned to you and currently be InTransit."
                 });
             }
-            catch (InvalidOperationException ex)
+
+            return Ok(new
             {
-                return Conflict(new { message = ex.Message });
-            }
+                message = "Receipt confirmed successfully.",
+                deliveryId = id,
+                status = DeliveryStatus.Delivered.ToString()
+            });
         }
 
         [HttpPost("{id:long}/cancel")]
@@ -255,57 +222,18 @@ namespace EcobinDeliveryService.Web.Controllers
                     request.Reason);
 
                 if (!result)
+                {
                     return NotFound(new
                     {
                         message = "Delivery not found."
                     });
+                }
 
                 return Ok(new
                 {
                     message = "Delivery cancelled successfully.",
                     deliveryId = id,
                     status = DeliveryStatus.Cancelled.ToString()
-                });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
-        }
-
-        [HttpPost("{id:long}/fail")]
-        [Authorize(Roles = "Collector")]
-        public async Task<IActionResult> FailDelivery(
-            long id,
-            [FromBody] FailDeliveryRequestDto request)
-        {
-            var collectorIdClaim = User.FindFirst("sub")?.Value;
-
-            if (!long.TryParse(collectorIdClaim, out var collectorId))
-                return Unauthorized("Invalid Collector Identity.");
-
-            try
-            {
-                var result = await _failDeliveryService.HandleAsync(
-                    id,
-                    collectorId,
-                    request.Reason);
-
-                if (!result)
-                    return NotFound(new
-                    {
-                        message = "Delivery not found."
-                    });
-
-                return Ok(new
-                {
-                    message = "Delivery marked as failed successfully.",
-                    deliveryId = id,
-                    status = DeliveryStatus.Failed.ToString()
                 });
             }
             catch (ArgumentException ex)
