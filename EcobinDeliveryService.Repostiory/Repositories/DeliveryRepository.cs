@@ -170,4 +170,14 @@ public async Task<IReadOnlyList<Delivery>> GetByDeliveryBoyIdAsync(
 
         return affectedRows == 1;
     }
+
+    public async Task<IReadOnlyList<Delivery>> GetAllAsync()
+    {
+        return await _context.Deliveries
+            .AsNoTracking()
+            .Include(d => d.ScheduleOptions)
+            .Include(d => d.StatusHistories)
+            .OrderByDescending(d => d.CreatedAt)
+            .ToListAsync();
+    }
 }

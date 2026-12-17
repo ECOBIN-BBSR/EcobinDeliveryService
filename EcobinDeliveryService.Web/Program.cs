@@ -126,6 +126,7 @@ builder.Services.AddScoped<IConfirmDeliveryPickupService, ConfirmDeliveryPickupS
 builder.Services.AddScoped<IStartTransportationService, StartTransportationService>();
 builder.Services.AddScoped<IFailDeliveryByDeliveryBoyService, FailDeliveryByDeliveryBoyService>();
 builder.Services.AddScoped<IConfirmDeliveryReceiptService, ConfirmDeliveryReceiptService>();
+builder.Services.AddScoped<IGetAllDeliveriesService, GetAllDeliveriesService>();
 builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(
     client =>
     {

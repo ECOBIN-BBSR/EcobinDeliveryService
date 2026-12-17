@@ -19,14 +19,15 @@ namespace EcobinDeliveryService.Web.Controllers
         private readonly IAcceptDeliveryService _acceptDeliveryService;
         private readonly ICancelDeliveryService _cancelDeliveryService;
         private readonly IConfirmDeliveryReceiptService _confirmDeliveryReceiptService;
-
+        private readonly IGetAllDeliveriesService _getAllDeliveriesService;
         public DeliveryController(
             ICreateDeliveryService createDeliveryService,
             IGetDeliveryByIdService getDeliveryByIdService,
             IGetMyDeliveriesService getMyDeliveriesService,
             IAcceptDeliveryService acceptDeliveryService,
             ICancelDeliveryService cancelDeliveryService,
-            IConfirmDeliveryReceiptService confirmDeliveryReceiptService)
+            IConfirmDeliveryReceiptService confirmDeliveryReceiptService,
+            IGetAllDeliveriesService getAllDeliveriesService)
         {
             _createDeliveryService = createDeliveryService;
             _getDeliveryByIdService = getDeliveryByIdService;
@@ -34,6 +35,7 @@ namespace EcobinDeliveryService.Web.Controllers
             _acceptDeliveryService = acceptDeliveryService;
             _cancelDeliveryService = cancelDeliveryService;
             _confirmDeliveryReceiptService = confirmDeliveryReceiptService;
+            _getAllDeliveriesService = getAllDeliveriesService;
         }
 
         [HttpPost]
@@ -254,6 +256,13 @@ namespace EcobinDeliveryService.Web.Controllers
             {
                 return Conflict(new { message = ex.Message });
             }
+        }
+
+        [HttpGet("all")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> GetAllDeliveries()
+        {
+            return Ok(await _getAllDeliveriesService.HandleAsync());            
         }
     }
 }

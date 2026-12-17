@@ -49,4 +49,6 @@ public interface IDeliveryRepository
         long deliveryId,
         long collectorId,
         DateTimeOffset deliveredAt);
+
+    Task<IReadOnlyList<Delivery>> GetAllAsync();
 }
