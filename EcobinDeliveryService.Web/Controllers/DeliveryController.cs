@@ -134,33 +134,43 @@ namespace EcobinDeliveryService.Web.Controllers
             if (request.ScheduleOptionId <= 0)
                 return BadRequest("Invalid schedule option ID.");
 
-            try
+            var authorizationHeader = Request.Headers.Authorization.ToString();
+
+            if (string.IsNullOrWhiteSpace(authorizationHeader) ||
+                !authorizationHeader.StartsWith(
+                    "Bearer ",
+                    StringComparison.OrdinalIgnoreCase))
             {
-                var result = await _acceptDeliveryService.HandleAsync(
-                    id,
-                    collectorId,
-                    request.ScheduleOptionId);
+                return Unauthorized("Missing Bearer token.");
+            }
 
-                if (!result)
-                {
-                    return NotFound(new
-                    {
-                        message = "Delivery or schedule not found."
-                    });
-                }
+            var accessToken = authorizationHeader["Bearer ".Length..].Trim();
 
-                return Ok(new
+            if (string.IsNullOrWhiteSpace(accessToken))
+                return Unauthorized("Invalid Bearer token.");
+
+            var result = await _acceptDeliveryService.HandleAsync(
+                id,
+                collectorId,
+                request.ScheduleOptionId,
+                accessToken,
+                HttpContext.RequestAborted);
+
+            if (!result)
+            {
+                return NotFound(new
                 {
-                    message = "Delivery schedule accepted successfully.",
-                    deliveryId = id,
-                    selectedScheduleId = request.ScheduleOptionId,
-                    status = DeliveryStatus.Accepted.ToString()
+                    message = "Delivery or schedule not found."
                 });
             }
-            catch (InvalidOperationException ex)
+
+            return Ok(new
             {
-                return Conflict(new { message = ex.Message });
-            }
+                message = "Delivery schedule accepted successfully.",
+                deliveryId = id,
+                selectedScheduleId = request.ScheduleOptionId,
+                status = DeliveryStatus.Accepted.ToString()
+            });
         }
 
         [HttpPost("{id:long}/complete")]

@@ -126,6 +126,12 @@ builder.Services.AddScoped<IConfirmDeliveryPickupService, ConfirmDeliveryPickupS
 builder.Services.AddScoped<IStartTransportationService, StartTransportationService>();
 builder.Services.AddScoped<IFailDeliveryByDeliveryBoyService, FailDeliveryByDeliveryBoyService>();
 builder.Services.AddScoped<IConfirmDeliveryReceiptService, ConfirmDeliveryReceiptService>();
+builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["SellerService:BaseUrl"]!);
+    });
 
 // Repositories
 builder.Services.AddScoped<IDeliveryRepository, DeliveryRepository>();

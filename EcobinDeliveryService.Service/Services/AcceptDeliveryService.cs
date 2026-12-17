@@ -9,15 +9,18 @@ namespace EcobinDeliveryService.Service.Services;
 public class AcceptDeliveryService : IAcceptDeliveryService
 {
     private readonly IDeliveryRepository _deliveryRepository;
+    private readonly IUserServiceClient _userServiceClient;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<AcceptDeliveryService> _logger;
 
     public AcceptDeliveryService(
         IDeliveryRepository deliveryRepository,
+        IUserServiceClient userServiceClient,
         IUnitOfWork unitOfWork,
         ILogger<AcceptDeliveryService> logger)
     {
         _deliveryRepository = deliveryRepository;
+        _userServiceClient = userServiceClient;
         _unitOfWork = unitOfWork;
         _logger = logger;
     }
@@ -25,7 +28,9 @@ public class AcceptDeliveryService : IAcceptDeliveryService
     public async Task<bool> HandleAsync(
         long deliveryId,
         long collectorId,
-        long scheduleOptionId)
+        long scheduleOptionId,
+        string accessToken,
+        CancellationToken cancellationToken = default)
     {
         var delivery = await _deliveryRepository.GetByIdAsync(deliveryId);
 
@@ -45,8 +50,10 @@ public class AcceptDeliveryService : IAcceptDeliveryService
 
         // A delivery can only be accepted while it is Requested.
         if (delivery.Status != DeliveryStatus.Requested)
+        {
             throw new InvalidOperationException(
                 "This delivery cannot be accepted in its current status.");
+        }
 
         // The selected schedule must belong to this delivery.
         var selectedSchedule = delivery.ScheduleOptions
@@ -55,11 +62,24 @@ public class AcceptDeliveryService : IAcceptDeliveryService
         if (selectedSchedule == null)
             return false;
 
+        // Retrieve Collector details from SellerService.
+        var collector = await _userServiceClient.GetCollectorDeliveryDetailsAsync(
+            collectorId,
+            accessToken,
+            cancellationToken);
+
+        if (collector == null || string.IsNullOrWhiteSpace(collector.Address))
+        {
+            throw new InvalidOperationException(
+                "Collector details or destination address could not be retrieved.");
+        }
+
         var now = DateTimeOffset.UtcNow;
 
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             delivery.SelectedScheduleId = selectedSchedule.Id;
+            delivery.DestinationAddress = collector.Address;
             delivery.Status = DeliveryStatus.Accepted;
             delivery.UpdatedAt = now;
 
