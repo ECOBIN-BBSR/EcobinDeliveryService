@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace EcobinDeliveryService.Repostiory.Persistence.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261125121844_InitialCreate")]
+    [Migration("20261217164644_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -39,9 +39,29 @@ namespace EcobinDeliveryService.Repostiory.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeliveryBoyAcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("DeliveryBoyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DestinationAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("InTransitAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("PickedUpAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PickupAddress")
                         .IsRequired()
@@ -66,6 +86,8 @@ namespace EcobinDeliveryService.Repostiory.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CollectorId");
+
+                    b.HasIndex("DeliveryBoyId");
 
                     b.HasIndex("ProductId");
 

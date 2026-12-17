@@ -21,10 +21,16 @@ namespace EcobinDeliveryService.Repostiory.Persistence.Migrations
                     ProductId = table.Column<Guid>(type: "uuid", nullable: false),
                     SellerId = table.Column<long>(type: "bigint", nullable: false),
                     CollectorId = table.Column<long>(type: "bigint", nullable: false),
+                    DeliveryBoyId = table.Column<long>(type: "bigint", nullable: true),
                     Status = table.Column<int>(type: "integer", nullable: false),
                     SelectedScheduleId = table.Column<long>(type: "bigint", nullable: true),
                     PickupAddress = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    DestinationAddress = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    DeliveryBoyAcceptedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    PickedUpAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    InTransitAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    DeliveredAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
@@ -84,6 +90,11 @@ namespace EcobinDeliveryService.Repostiory.Persistence.Migrations
                 name: "IX_deliveries_CollectorId",
                 table: "deliveries",
                 column: "CollectorId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_deliveries_DeliveryBoyId",
+                table: "deliveries",
+                column: "DeliveryBoyId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_deliveries_ProductId",
