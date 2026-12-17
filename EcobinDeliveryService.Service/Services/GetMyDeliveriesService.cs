@@ -60,7 +60,17 @@ public class GetMyDeliveriesService : IGetMyDeliveriesService
             PickupAddress = d.PickupAddress,
             DestinationAddress = d.DestinationAddress,
             CreatedAt = d.CreatedAt,
-            UpdatedAt = d.UpdatedAt
+            UpdatedAt = d.UpdatedAt,
+
+            // Confirmed schedule
+            SelectedSchedule = d.SelectedSchedule == null
+                ? null
+                : new SelectedScheduleResponseDto
+                {
+                    Id = d.SelectedSchedule.Id,
+                    StartAt = d.SelectedSchedule.StartAt,
+                    EndAt = d.SelectedSchedule.EndAt
+                }
         }).ToList();
     }
 }

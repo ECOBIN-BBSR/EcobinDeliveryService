@@ -15,4 +15,6 @@ public class DeliverySummaryResponseDto
     public DateTimeOffset UpdatedAt { get; set; }
     public long? DeliveryBoyId { get; set; }
     public string? DestinationAddress { get; set; }
+
+    public SelectedScheduleResponseDto? SelectedSchedule { get; set; }
 }
