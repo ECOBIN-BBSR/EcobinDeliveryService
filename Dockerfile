@@ -34,4 +34,4 @@ EXPOSE 10000
 ENV ASPNETCORE_URLS=http://+:10000
 
 # Start application
-ENTRYPOINT ["dotnet", "EcobinDeliveryService.dll"]
+ENTRYPOINT ["dotnet", "EcobinDeliveryService.Web.dll"]
