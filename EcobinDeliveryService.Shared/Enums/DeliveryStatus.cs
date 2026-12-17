@@ -8,7 +8,9 @@ public enum DeliveryStatus
     Requested = 1,
     Accepted = 2,
     Pickup = 3,
-    Delivered = 4,
-    Cancelled = 5,
-    Failed = 6
+    DeliveryAssigned = 4,
+    InTransit = 5,
+    Delivered = 6,
+    Cancelled = 7,
+    Failed = 8,
 }

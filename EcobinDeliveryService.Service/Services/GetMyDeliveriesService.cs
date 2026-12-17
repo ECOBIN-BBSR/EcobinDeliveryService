@@ -35,6 +35,11 @@ public class GetMyDeliveriesService : IGetMyDeliveriesService
             deliveries =
                 await _deliveryRepository.GetByCollectorIdAsync(userId);
         }
+        else if (role == "DeliveryBoy")
+        {
+            deliveries =
+                await _deliveryRepository.GetByDeliveryBoyIdAsync(userId);
+        }
         else
         {
             _logger.LogWarning(
@@ -50,10 +55,22 @@ public class GetMyDeliveriesService : IGetMyDeliveriesService
             ProductId = d.ProductId,
             SellerId = d.SellerId,
             CollectorId = d.CollectorId,
+            DeliveryBoyId = d.DeliveryBoyId,
             Status = d.Status,
             PickupAddress = d.PickupAddress,
+            DestinationAddress = d.DestinationAddress,
             CreatedAt = d.CreatedAt,
-            UpdatedAt = d.UpdatedAt
+            UpdatedAt = d.UpdatedAt,
+
+            // Confirmed schedule
+            SelectedSchedule = d.SelectedSchedule == null
+                ? null
+                : new SelectedScheduleResponseDto
+                {
+                    Id = d.SelectedSchedule.Id,
+                    StartAt = d.SelectedSchedule.StartAt,
+                    EndAt = d.SelectedSchedule.EndAt
+                }
         }).ToList();
     }
 }

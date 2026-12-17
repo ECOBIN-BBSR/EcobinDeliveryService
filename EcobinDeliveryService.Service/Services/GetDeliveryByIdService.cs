@@ -1,3 +1,4 @@
+
 using EcobinDeliveryService.Repostiory.Abstractions;
 using EcobinDeliveryService.Service.Abstractions;
 using EcobinDeliveryService.Shared.DTOs.Response;
@@ -10,7 +11,9 @@ public class GetDeliveryByIdService : IGetDeliveryByIdService
     private readonly IDeliveryRepository _deliveryRepository;
     private readonly ILogger<GetDeliveryByIdService> _logger;
 
-    public GetDeliveryByIdService(IDeliveryRepository deliveryRepository, ILogger<GetDeliveryByIdService> logger)
+    public GetDeliveryByIdService(
+        IDeliveryRepository deliveryRepository,
+        ILogger<GetDeliveryByIdService> logger)
     {
         _deliveryRepository = deliveryRepository;
         _logger = logger;
@@ -26,10 +29,10 @@ public class GetDeliveryByIdService : IGetDeliveryByIdService
         if (delivery == null)
             return null;
 
-        // Only the seller or assigned collector can view this delivery.
         bool isAuthorized =
             (role == "Seller" && delivery.SellerId == userId) ||
-            (role == "Collector" && delivery.CollectorId == userId);
+            (role == "Collector" && delivery.CollectorId == userId) ||
+            (role == "DeliveryBoy" && delivery.DeliveryBoyId == userId);
 
         if (!isAuthorized)
         {
@@ -42,17 +45,25 @@ public class GetDeliveryByIdService : IGetDeliveryByIdService
             return null;
         }
 
-
         return new DeliveryDetailsResponseDto
         {
             Id = delivery.Id,
             ProductId = delivery.ProductId,
             SellerId = delivery.SellerId,
             CollectorId = delivery.CollectorId,
+            DeliveryBoyId = delivery.DeliveryBoyId,
             Status = delivery.Status,
             SelectedScheduleId = delivery.SelectedScheduleId,
+
             PickupAddress = delivery.PickupAddress,
+            DestinationAddress = delivery.DestinationAddress,
             Notes = delivery.Notes,
+
+            DeliveryBoyAcceptedAt = delivery.DeliveryBoyAcceptedAt,
+            PickedUpAt = delivery.PickedUpAt,
+            InTransitAt = delivery.InTransitAt,
+            DeliveredAt = delivery.DeliveredAt,
+
             CreatedAt = delivery.CreatedAt,
             UpdatedAt = delivery.UpdatedAt,
 

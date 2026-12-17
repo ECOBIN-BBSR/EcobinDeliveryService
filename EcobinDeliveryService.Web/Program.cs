@@ -119,10 +119,19 @@ builder.Services.AddScoped<ICreateDeliveryService, CreateDeliveryService>();
 builder.Services.AddScoped<IGetDeliveryByIdService, GetDeliveryByIdService>();
 builder.Services.AddScoped<IGetMyDeliveriesService, GetMyDeliveriesService>();
 builder.Services.AddScoped<IAcceptDeliveryService, AcceptDeliveryService>();
-builder.Services.AddScoped<IStartPickupService, StartPickupService>();
-builder.Services.AddScoped<ICompleteDeliveryService, CompleteDeliveryService>();
 builder.Services.AddScoped<ICancelDeliveryService, CancelDeliveryService>();
-builder.Services.AddScoped<IFailDeliveryService, FailDeliveryService>();
+builder.Services.AddScoped<IAcceptDeliveryBoyService, AcceptDeliveryBoyService>();
+builder.Services.AddScoped<IGetAvailableDeliveriesService, GetAvailableDeliveriesService>();
+builder.Services.AddScoped<IConfirmDeliveryPickupService, ConfirmDeliveryPickupService>();
+builder.Services.AddScoped<IStartTransportationService, StartTransportationService>();
+builder.Services.AddScoped<IFailDeliveryByDeliveryBoyService, FailDeliveryByDeliveryBoyService>();
+builder.Services.AddScoped<IConfirmDeliveryReceiptService, ConfirmDeliveryReceiptService>();
+builder.Services.AddHttpClient<IUserServiceClient, UserServiceClient>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            builder.Configuration["SellerService:BaseUrl"]!);
+    });
 
 // Repositories
 builder.Services.AddScoped<IDeliveryRepository, DeliveryRepository>();
